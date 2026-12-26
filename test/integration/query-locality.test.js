@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
@@ -29,21 +31,24 @@ describe("Zig highlight query locality", () => {
 
   it("keeps initializer members local inside a 6000-row initializer", async () => {
     const query = fs.readFileSync(
-      path.join(__dirname, "..", "grammars", "zig-highlights.scm"),
+      path.join(__dirname, "../..", "grammars", "zig-highlights.scm"),
       "utf8",
     );
-    expect(query).not.toContain("(initializer_list\n  (assignment_expression");
+    assert.ok(!query.includes("(initializer_list\n  (assignment_expression"));
 
     await setUp("const value = .{ .field = other }; ");
-    expect(editor.scopeDescriptorForBufferPosition([0, 18]).getScopesArray()).toContain(
-      "variable.other.member.zig",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 18])
+        .getScopesArray()
+        .includes("variable.other.member.zig"),
     );
 
     const lines = ["const value = .{"];
     for (let i = 0; i < 6000; i++) lines.push(`  .field_${i} = value_${i},`);
     lines.push("};");
     await setUp(lines.join("\r\n"));
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
-    expect((await tileCaptures()).length).toBeLessThanOrEqual(96);
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
+    assert.ok((await tileCaptures()).length <= 96);
   });
 });

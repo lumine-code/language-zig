@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("zig conservative indentation", () => {
   let editor;
   beforeEach(async () => {
     editor = null;
-    jasmine.useRealClock();
+
     await lumine.packages.activatePackage("language-zig");
   });
   afterEach(() => editor?.destroy());
@@ -13,40 +15,40 @@ describe("zig conservative indentation", () => {
     }
     editor.update({ autoIndent: true, tabLength: 2, softTabs: true });
     editor.setText(text);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
   }
   describe("zig", () => {
     it("indents Enter inside a block", async () => {
       await start("indentation.zig", "pub fn main() void {\n}");
       editor.setCursorBufferPosition([0, Infinity]);
       await editor.insertNewline();
-      expect(editor.lineTextForBufferRow(1)).toBe("  ");
+      assert.equal(editor.lineTextForBufferRow(1), "  ");
     });
     it("dedents a typed closing brace", async () => {
       await start("indentation.zig", "pub fn main() void {\n  run();\n  ");
       editor.setCursorBufferPosition([2, Infinity]);
       await editor.insertText("}", { autoIndent: true, autoDecreaseIndent: true });
       await editor.whenGrammarSettled();
-      expect(editor.lineTextForBufferRow(2)).toBe("}");
+      assert.equal(editor.lineTextForBufferRow(2), "}");
     });
     it("reindents a body and its closing delimiter once", async () => {
       await start("indentation.zig", "pub fn main() void {\nrun();\n}");
       await editor.autoIndentBufferRows(0, 2);
-      expect(editor.getText()).toBe("pub fn main() void {\n  run();\n}");
+      assert.equal(editor.getText(), "pub fn main() void {\n  run();\n}");
     });
     it("does not add indent after a complete one-line block or delimiters in a comment", async () => {
       for (const text of ["pub fn main() void { run(); }", "// { [ ("]) {
         await start("indentation.zig", text);
         editor.moveToEndOfLine();
         await editor.insertNewline();
-        expect(editor.lineTextForBufferRow(1)).toBe("");
+        assert.equal(editor.lineTextForBufferRow(1), "");
       }
     });
     it("preserves multiline literal whitespace during reindent", async () => {
       const source = "const value =\n    \\\\first\n        \\\\{ [ (\n    \\\\last\n;";
       await start("indentation.zig", source);
       await editor.autoIndentBufferRows(0, editor.getLastBufferRow());
-      expect(editor.getText().split("\n").slice(1, 4)).toEqual(source.split("\n").slice(1, 4));
+      assert.deepEqual(editor.getText().split("\n").slice(1, 4), source.split("\n").slice(1, 4));
     });
   });
 
@@ -54,6 +56,6 @@ describe("zig conservative indentation", () => {
     await start("declaration.zig", "const value =");
     editor.setCursorBufferPosition([0, Infinity]);
     await editor.insertNewline();
-    expect(editor.lineTextForBufferRow(1)).toBe("");
+    assert.equal(editor.lineTextForBufferRow(1), "");
   });
 });
